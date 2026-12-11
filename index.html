@@ -74,6 +74,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
 .txt .note{color:#7d7d84;font-weight:400;font-style:italic;font-size:.55em}
 .txt .pause{color:var(--red);font-size:.7em}
 .txt .w.said{color:#6d6d73}
+.txt .lz{color:var(--red);font-weight:400;margin:0 -.08em}
 .mir .txt{transform:scaleX(-1)}
 .guide{position:absolute;left:0;right:0;top:33%;height:var(--gh,70px);transform:translateY(-50%);pointer-events:none;border-block:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
 .guide::before{content:"";position:absolute;left:6px;top:50%;border:9px solid transparent;border-left:13px solid var(--red);transform:translateY(-50%)}
@@ -85,7 +86,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
 .msg{position:absolute;left:12px;right:12px;top:12px;padding:10px 14px;border-radius:10px;background:var(--panel2);color:var(--ink);font-size:14px;display:none;z-index:2}
 .msg.show{display:block}
 </style>
+<style>
+.mis{background:#16161a;border-bottom:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.mis-h{display:flex;align-items:center;gap:8px;font-size:15px}
+.mis-h b{margin-right:auto}
+.steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{flex:none;min-height:38px;font-size:14px;border-radius:20px;padding:0 12px}
+.steps button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.steps button.done::after{content:" ✓";color:var(--ok)}
+.steps button[aria-pressed=true].done::after{color:#fff}
+.mis p{margin:0;font-size:14px;color:#c8c8cc}
+.intro-txt{white-space:pre-line;color:var(--ink)!important;font-size:15px!important}
+</style>
 <section class="view" id="v-prompteur">
+  <div class="mis hide" id="mis">
+    <div class="mis-h"><b id="misT"></b><button type="button" id="misInfo" style="min-height:34px;font-size:14px">Consignes</button></div>
+    <div class="steps" id="steps"></div>
+    <p id="misC"></p>
+  </div>
   <div class="pbar" id="pbar">
     <button class="red" id="play" type="button">● Lancer</button>
     <button id="finish" type="button" class="hide">■ Terminer</button>
@@ -100,7 +119,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
     <div class="grp">Enregistrer <div class="seg" id="recOpt"><button type="button" data-v="1" aria-pressed="true">Oui</button><button type="button" data-v="0" aria-pressed="false">Non</button></div></div>
     <label>Vitesse <input id="spd" type="range" min="80" max="260" step="10" value="170"><b id="spdv">170</b> mots/min</label>
     <label>Micro <select id="micSel"><option value="">Auto (micro de l’iPhone)</option></select></label>
-    <label>Taille <input id="fs" type="range" min="24" max="96" value="44"><b id="fsv">44</b></label>
+    <div class="grp">Taille <div class="seg" id="size"><button type="button" data-v="28" aria-pressed="false">Petit</button><button type="button" data-v="36" aria-pressed="true">Moyen</button><button type="button" data-v="48" aria-pressed="false">Grand</button></div></div>
+    <div class="grp">Liaisons <div class="seg" id="lz"><button type="button" data-v="1" aria-pressed="true">Afficher ‿</button><button type="button" data-v="0" aria-pressed="false">Masquer</button></div></div>
+    <div class="grp">Nettoyage <div class="seg" id="clean"><button type="button" data-v="1" aria-pressed="false">Léger</button><button type="button" data-v="2" aria-pressed="true">Moyen</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
+    <div class="grp">Blancs <div class="seg" id="gaps"><button type="button" data-v="1" aria-pressed="true">Raccourcir</button><button type="button" data-v="0" aria-pressed="false">Garder</button></div></div>
     <div class="grp">Miroir <div class="seg" id="mir"><button type="button" data-v="0" aria-pressed="true">Non</button><button type="button" data-v="1" aria-pressed="false">Oui</button></div></div>
     <div class="grp">Décompte <div class="seg" id="cd"><button type="button" data-v="1" aria-pressed="true">3-2-1</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
     <p class="note-sm" id="voiceNote">« Suit ma voix » : le texte avance quand tu parles. Sur iPhone, le suivi et l'enregistrement en même temps peuvent se gêner : si le suivi décroche, repasse en automatique.</p>
@@ -186,12 +208,19 @@ textarea{width:100%;min-height:42vh;resize:vertical;padding:14px;border-radius:1
     <div class="row"><button id="clr" type="button">Vider</button><span class="sp" id="est"></span><button class="red" id="save" type="button">Valider</button></div>
   </div>
 </div>
+<div class="ov" id="intro" role="dialog" aria-modal="true" aria-labelledby="introT">
+  <div class="sheet">
+    <h2 id="introT"></h2>
+    <p class="intro-txt" id="introP"></p>
+    <div class="row"><span class="sp"></span><button class="red" id="introGo" type="button">C'est parti</button></div>
+  </div>
+</div>
 <div class="ov" id="tk" role="dialog" aria-modal="true" aria-labelledby="tkt">
   <div class="sheet">
     <h2 id="tkt">Tes prises</h2>
     <p>Écoute, puis garde la bonne : « Partager » sur iPhone permet de l'enregistrer dans Fichiers ou de l'envoyer directement.</p>
     <div id="takes"></div>
-    <div class="row"><span class="sp"></span><button class="red" id="tkClose" type="button">Fermer</button></div>
+    <div class="row"><button class="red hide" id="sendAll" type="button">📤 Envoyer à Antoine</button><span class="sp"></span><button id="tkClose" type="button">Fermer</button></div>
   </div>
 </div>
 
@@ -202,6 +231,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('rst_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('rst_'+k,v)}catch(e){}}};
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())};
+let fsz=36,pxPerWord=0,booted=false;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
 /* ---------- onglets ---------- */
@@ -241,8 +271,9 @@ function render(){
     const t=l.trim();
     if(t.startsWith('//'))return '<span class="note">'+esc(t.slice(2).trim())+'</span>';
     if(t==='/')return '<span class="pause">● respire</span>';
-    return l.split(/(\s+|\[pause\])/i).map(tok=>{
+    return l.split(/(\s+|\[pause\]|‿)/i).map(tok=>{
       if(!tok)return '';
+      if(tok==='‿')return getLz()==='1'?'<span class="lz">‿</span>':' ';
       if(/^\[pause\]$/i.test(tok))return '<span class="pause">●</span>';
       if(/^\s+$/.test(tok))return tok;
       const n=norm(tok);
@@ -264,13 +295,16 @@ const getMode=seg('mode','auto');
 const getRec=seg('recOpt','1');
 const getMir=seg('mir','0',v=>stage.classList.toggle('mir',v==='1'));
 const getCd=seg('cd','1');
-function applyFs(){const v=+$('fs').value;txt.style.fontSize=v+'px';$('fsv').textContent=v;$('guide').style.setProperty('--gh',Math.round(v*1.6)+'px');store.set('fs',v)}
+seg('size','36',v=>{fsz=+v;if(booted)applyFs()});
+const getLz=seg('lz','1',()=>{if(booted)render()});
+const getClean=seg('clean','2');
+const getGaps=seg('gaps','1');
+function applyFs(){txt.style.fontSize=fsz+'px';$('guide').style.setProperty('--gh',Math.round(fsz*1.6)+'px');pxPerWord=0}
 function applySpd(){$('spdv').textContent=$('spd').value;$('liveV').textContent=$('spd').value+' mots/min';store.set('wpm',$('spd').value)}
 function bump(d){$('spd').value=Math.max(80,Math.min(260,+$('spd').value+d));applySpd()}
-let pxPerWord=0;
 function measure(){const ps=txt.querySelectorAll('p');if(!ps.length||!words.length){pxPerWord=20;return}const h=ps[ps.length-1].offsetTop+ps[ps.length-1].offsetHeight-ps[0].offsetTop;pxPerWord=Math.max(4,h/words.length)}
-$('spd').value=store.get('wpm','170');$('fs').value=store.get('fs','44');
-$('spd').addEventListener('input',applySpd);$('fs').addEventListener('input',()=>{applyFs();pxPerWord=0});
+$('spd').value=store.get('wpm','170');
+$('spd').addEventListener('input',applySpd);
 addEventListener('resize',()=>{pxPerWord=0});
 $('slower').addEventListener('click',e=>{e.stopPropagation();bump(-10)});
 $('faster').addEventListener('click',e=>{e.stopPropagation();bump(10)});
@@ -304,7 +338,7 @@ async function launch(){
   const wantRec=getRec()==='1',wantVoice=getMode()==='voix';
   if(wantRec||wantVoice){
     const mic=store.get('mic','');
-    const cons={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(mic)cons.deviceId={exact:mic};
+    const cons={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,sampleRate:{ideal:48000}};if(mic)cons.deviceId={exact:mic};
     try{stream=await navigator.mediaDevices.getUserMedia({audio:cons})}
     catch(e){if(mic){store.set('mic','');try{delete cons.deviceId;stream=await navigator.mediaDevices.getUserMedia({audio:cons})}catch(e2){stream=null}}}
     if(stream&&!mic){
@@ -318,7 +352,8 @@ async function launch(){
     if(!stream)try{throw 0}
     catch(e){msg("Micro refusé ou indisponible. Autorise le micro pour ce site (sur iPhone : Réglages › Safari › Micro), puis réessaie.",7000);stream=null;return}
   }
-  if(stream){listMics();const lab=(stream.getAudioTracks()[0]||{}).label||'';msg('🎙 Micro utilisé : '+(lab||'micro par défaut')+(BT.test(lab)?' — micro de casque Bluetooth : son étouffé. L’iPhone n’a pas laissé basculer : déconnecte le casque le temps de la prise.':''),6000);startVu()}
+  if(stream){listMics();const lab=(stream.getAudioTracks()[0]||{}).label||'';const sett=(stream.getAudioTracks()[0]&&stream.getAudioTracks()[0].getSettings&&stream.getAudioTracks()[0].getSettings())||{};
+    msg('🎙 Micro utilisé : '+(lab||'micro par défaut')+(sett.sampleRate?' · '+Math.round(sett.sampleRate/1000)+' kHz':'')+(BT.test(lab)?' — micro de casque Bluetooth : son étouffé. L’iPhone n’a pas laissé basculer : déconnecte le casque le temps de la prise.':''),6000);startVu()}
   const go=()=>{startRun(wantRec,wantVoice)};
   if(getCd()==='1'){
     let n=3;const c=$('count');c.textContent=n;c.classList.add('show');
@@ -332,7 +367,7 @@ function startRun(wantRec,wantVoice){
   if(wantRec&&stream&&window.MediaRecorder){
     const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'];
     const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
-    try{recorder=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}catch(e){recorder=new MediaRecorder(stream)}
+    try{recorder=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:192000},mt?{mimeType:mt}:{}))}catch(e){recorder=new MediaRecorder(stream)}
     chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     recorder.onstop=saveTake;
     recorder.start(1000);recStart=performance.now();recAcc=0;
@@ -365,42 +400,65 @@ function saveTake(){
   const type=(recorder&&recorder.mimeType)||'audio/mp4';recorder=null;
   if(!chunks.length)return;
   const blob=new Blob(chunks,{type});const ext=type.includes('webm')?'webm':'m4a';
-  const st=stamp(),tk={blob,url:URL.createObjectURL(blob),name:'voix-off-'+st+'-brute.'+ext,n:takes.length+1,clean:null,cleaning:true,cname:'voix-off-'+st+'.wav'};
+  const st=stamp(),step=mission?mission.etapes[stepIdx]:null,base=step?mission.id+'-'+step.id+'-':'voix-off-';
+  const tk={blob,url:URL.createObjectURL(blob),name:base+st+'-brute.'+ext,n:takes.length+1,clean:null,cleaning:true,cname:base+st+'.wav',label:step?step.titre:'',sid:step?step.id:''};
+  if(step){doneSteps.add(step.id);renderSteps()}
   takes.unshift(tk);renderTakes();$('tk').classList.add('open');
   cleanVoice(blob).then(b=>{tk.clean=b?{blob:b,url:URL.createObjectURL(b)}:null;tk.cleaning=false;renderTakes()}).catch(()=>{tk.cleaning=false;renderTakes()});
 }
 function renderTakes(){
+  $('sendAll').classList.toggle('hide',!mission||!takes.length);
   $('takesBtn').classList.toggle('hide',!takes.length);$('takesN').textContent=takes.length;
   $('takes').innerHTML=takes.map((t,i)=>{
     const raw='<audio controls preload="metadata" src="'+t.url+'"></audio><div class="row"><a class="btn" href="'+t.url+'" download="'+esc(t.name)+'">Télécharger la brute</a><button type="button" data-share="'+i+'" data-k="raw">Partager</button></div>';
-    if(t.cleaning)return '<div class="take"><b>Prise '+t.n+'</b><span class="cl">Nettoyage de la voix…</span>'+raw+'</div>';
-    if(!t.clean)return '<div class="take"><b>Prise '+t.n+'</b>'+raw+'</div>';
-    return '<div class="take"><b>Prise '+t.n+' <span class="cl">· nettoyée</span></b><audio controls preload="metadata" src="'+t.clean.url+'"></audio><div class="row"><a class="btn red" href="'+t.clean.url+'" download="'+esc(t.cname)+'">Télécharger</a><button type="button" data-share="'+i+'" data-k="clean">Partager</button></div><details><summary>Version brute (sans traitement)</summary>'+raw+'</details></div>';
+    const lab=t.label?' · '+esc(t.label):'';
+    if(t.cleaning)return '<div class="take"><b>Prise '+t.n+lab+'</b><span class="cl">Nettoyage de la voix…</span>'+raw+'</div>';
+    if(!t.clean)return '<div class="take"><b>Prise '+t.n+lab+'</b>'+raw+'</div>';
+    return '<div class="take"><b>Prise '+t.n+lab+' <span class="cl">· nettoyée</span></b><audio controls preload="metadata" src="'+t.clean.url+'"></audio><div class="row"><a class="btn red" href="'+t.clean.url+'" download="'+esc(t.cname)+'">Télécharger</a><button type="button" data-share="'+i+'" data-k="clean">Partager</button></div><details><summary>Version brute (sans traitement)</summary>'+raw+'</details></div>';
   }).join('');
 }
 $('takes').addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){const t=takes[+b.dataset.share];if(b.dataset.k==='clean'&&t.clean)shareBlob(t.clean.blob,t.cname);else shareBlob(t.blob,t.name)}});
 /* Nettoyage : coupe-bas, moins de « boue », présence douce, compression légère (garde les intentions), volume harmonisé */
 async function cleanVoice(blob){
+  const lvl=getClean(),gaps=getGaps()==='1';if(lvl==='0'&&!gaps)return null;
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return null;
+  const k=lvl==='2'?1:lvl==='1'?.6:0;
   const ab=await blob.arrayBuffer();
   const dctx=new OAC(1,1,44100);
   const buf=await new Promise((ok,ko)=>{const p=dctx.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)});
   const sr=buf.sampleRate,len=buf.length,ctx=new OAC(1,len,sr);
   const src=ctx.createBufferSource();src.buffer=buf;
   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;hp.Q.value=.7;
-  const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=280;mud.Q.value=1;mud.gain.value=-2.5;
-  const pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=3200;pres.Q.value=.9;pres.gain.value=3;
-  const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=8000;air.gain.value=1.5;
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-26;comp.knee.value=10;comp.ratio.value=2.2;comp.attack.value=.012;comp.release.value=.22;
+  const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=280;mud.Q.value=1;mud.gain.value=-2.5*k;
+  const pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=3200;pres.Q.value=.9;pres.gain.value=3*k;
+  const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=8000;air.gain.value=1.5*k;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-26;comp.knee.value=10;comp.ratio.value=1+1.2*k;comp.attack.value=.012;comp.release.value=.22;
   src.connect(hp);hp.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(ctx.destination);
   src.start();
   const out=await new Promise((ok,ko)=>{ctx.oncomplete=e=>ok(e.renderedBuffer);const p=ctx.startRendering();if(p&&p.then)p.then(ok,ko)});
   const d=out.getChannelData(0);
   /* volume : vise ~ -16 dB RMS sur la parole, crête max -1 dBFS */
   let ss=0,n=0,pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(v>.02){ss+=v*v;n++}}
-  const rms=n?Math.sqrt(ss/n):.1;let g=0.158/rms;if(pk*g>.89)g=.89/pk;
-  for(let i=0;i<d.length;i++)d[i]*=g;
-  return wav(d,sr);
+  const rms=n?Math.sqrt(ss/n):.1;const g=0.2/rms;
+  /* limiteur doux : seules les crêtes au-dessus de -3 dB sont arrondies, le reste garde ses nuances */
+  for(let i=0;i<d.length;i++){let v=d[i]*g;const a=Math.abs(v);if(a>.7)v=Math.sign(v)*(.7+.25*Math.tanh((a-.7)/.25));d[i]=v}
+  return wav(gaps?trimGaps(d,sr):d,sr);
+}
+/* Rythme : les blancs de plus de 0,7 s sont ramenés à 0,45 s (fondu court pour éviter les clics) */
+function trimGaps(d,sr){
+  const fr=Math.round(sr*.01),nf=Math.floor(d.length/fr),e=new Float32Array(nf);
+  let ref=0,c=0;for(let f=0;f<nf;f++){let a=0;for(let i=f*fr;i<(f+1)*fr;i++)a+=d[i]*d[i];e[f]=Math.sqrt(a/fr);if(e[f]>.02){ref+=e[f];c++}}
+  const th=(c?ref/c:.1)*.1,maxF=70,keepF=45,out=[];let f=0,last=0;
+  while(f<nf){
+    if(e[f]<th){let g=f;while(g<nf&&e[g]<th)g++;
+      if(g-f>maxF){const cutA=(f+Math.floor(keepF/2))*fr,cutB=(g-Math.ceil(keepF/2))*fr;out.push([last,cutA]);last=cutB}
+      f=g}else f++;
+  }
+  out.push([last,d.length]);
+  const fade=Math.round(sr*.008);let tot=0;for(const[a,b]of out)tot+=b-a;
+  const r=new Float32Array(tot);let o=0;
+  out.forEach(([a,b],idx)=>{for(let i=a;i<b;i++){let v=d[i];if(idx>0&&i-a<fade)v*=(i-a)/fade;if(idx<out.length-1&&b-i<=fade)v*=(b-i)/fade;r[o++]=v}});
+  return r;
 }
 function wav(d,sr){
   const b=new ArrayBuffer(44+d.length*2),v=new DataView(b);
@@ -476,7 +534,7 @@ sw.addEventListener('scroll',()=>{if(!running||paused){pos=sw.scrollTop;hud()}})
 $('edit').addEventListener('click',()=>{if(running)finish();$('ta').value=text;estimate();$('ed').classList.add('open');$('ta').focus()});
 $('ta').addEventListener('input',estimate);
 $('clr').addEventListener('click',()=>{$('ta').value='';estimate();$('ta').focus()});
-$('save').addEventListener('click',()=>{text=$('ta').value;store.set('text',text);render();$('ed').classList.remove('open');sw.scrollTop=0;pos=0;hud()});
+$('save').addEventListener('click',()=>{text=$('ta').value;if(!mission)store.set('text',text);render();$('ed').classList.remove('open');sw.scrollTop=0;pos=0;hud()});
 $('ed').addEventListener('click',e=>{if(e.target.id==='ed')$('save').click()});
 $('takesBtn').addEventListener('click',()=>$('tk').classList.add('open'));
 $('tkClose').addEventListener('click',()=>$('tk').classList.remove('open'));
@@ -484,7 +542,7 @@ $('tk').addEventListener('click',e=>{if(e.target.id==='tk')$('tk').classList.rem
 document.addEventListener('keydown',e=>{
   if($('ed').classList.contains('open')||$('v-prompteur').classList.contains('hide'))return;
   if(e.code==='Space'){e.preventDefault();running?togglePause():launch()}
-  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pos=Math.max(0,sw.scrollTop+(e.key==='ArrowUp'?-1:1)*(+$('fs').value*1.4));target=pos;sw.scrollTop=pos;hud()}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pos=Math.max(0,sw.scrollTop+(e.key==='ArrowUp'?-1:1)*(fsz*1.4));target=pos;sw.scrollTop=pos;hud()}
 });
 
 /* ---------- photo : recadrage auto ---------- */
@@ -549,8 +607,40 @@ const pName=()=>imgName+'-'+results[sel].R.id.replace(':','x')+'.jpg';
 $('pDl').addEventListener('click',async()=>{const b=await exportBlob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pName();document.body.appendChild(a);a.click();a.remove()});
 $('pShare').addEventListener('click',async()=>{shareBlob(await exportBlob(),pName())});
 
+/* ---------- mode mission (lien ?mission=nom) ---------- */
+let mission=null,stepIdx=0;const doneSteps=new Set();
+function frDate(){return new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function renderSteps(){
+  if(!mission)return;
+  $('steps').innerHTML=mission.etapes.map((e,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===stepIdx)+'" class="'+(doneSteps.has(e.id)?'done':'')+'">'+esc(e.titre)+'</button>').join('');
+}
+function selectStep(i){
+  if(running)finish();
+  stepIdx=i;const e=mission.etapes[i];
+  text=String(e.texte).replace('{date}',frDate());
+  $('misC').textContent=e.consigne||'';
+  render();sw.scrollTop=0;pos=0;hud();renderSteps();
+}
+function startMission(m){
+  if(!m||!Array.isArray(m.etapes)||!m.etapes.length)throw 0;
+  mission=m;document.body.classList.add('mission');
+  $('mis').classList.remove('hide');$('misT').textContent=m.titre||'Mission';
+  $('introT').textContent=m.titre||'Mission';$('introP').textContent=m.intro||'';
+  selectStep(0);if(m.intro)$('intro').classList.add('open');
+}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectStep(+b.dataset.i)});
+$('misInfo').addEventListener('click',()=>$('intro').classList.add('open'));
+$('introGo').addEventListener('click',()=>$('intro').classList.remove('open'));
+$('sendAll').addEventListener('click',async()=>{
+  const files=takes.map(t=>t.clean?new File([t.clean.blob],t.cname,{type:'audio/wav'}):new File([t.blob],t.name,{type:t.blob.type}));
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:(mission&&mission.titre)||'Prises'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  msg('Envoi groupé impossible ici : utilise « Partager » sous chaque prise.',5000);$('tk').classList.remove('open');
+});
+{const mn=new URLSearchParams(location.search).get('mission');
+ if(mn&&/^[a-z0-9-]{1,60}$/.test(mn)){fetch('missions/'+mn+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(startMission).catch(()=>msg('Mission introuvable : vérifie le lien.',6000))}}
+
 /* ---------- démarrage ---------- */
-applySpd();applyFs();render();hud();route();
+applySpd();applyFs();render();hud();route();booted=true;
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('tip').textContent="Micro indisponible ici : ouvre Rustine depuis son adresse en https (GitHub Pages) pour enregistrer."}
 }
 </script>

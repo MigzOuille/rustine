@@ -1,0 +1,37 @@
+{
+  "id": "eric-voix",
+  "titre": "Mission voix — Éric",
+  "intro": "Merci Éric ! Antoine a besoin de ta voix pour les voix off de Synapse 3i. Il y a 5 petites étapes, à lire tranquillement, dans l'ordre que tu veux.\n\nAvant de commencer :\n• une pièce calme, sans écho (un salon avec un canapé, c'est parfait) ;\n• pas de casque Bluetooth : tiens l'iPhone devant toi, à 15-20 cm de la bouche ;\n• mets le téléphone en mode avion ou « Ne pas déranger » ;\n• bois un peu d'eau, et souris en lisant : ça s'entend.\n\nTu touches ● Lancer, un décompte 3-2-1 démarre, puis le texte défile tout seul à ton rythme (− et + pour ajuster). Si tu te trompes, continue ou recommence : tu peux faire plusieurs prises. Les petits ‿ rouges montrent les liaisons à faire. À la fin, touche « Prises » puis « Envoyer à Antoine ».",
+  "etapes": [
+    {
+      "id": "1-accord",
+      "titre": "1 · Accord",
+      "consigne": "Lis ce texte calmement, en disant ton prénom et ton nom à la place des crochets. Il sert de trace de ton accord.",
+      "texte": "Je m'appelle [ton prénom et ton nom].\nNous sommes le {date}.\n\nJ'accepte que les enregistrements de ma voix faits aujourd'hui soient utilisés par Antoine Lemiegre et par Synapse 3i pour créer une voix de synthèse à partir de ma voix, grâce à l'intelligence artificielle.\n\nCette voix pourra servir pour des voix off de vidéos de Synapse 3i, à usage interne ou externe, y compris dans des dossiers de mécénat et de financement.\n\nJe sais que je peux retirer mon accord à tout moment, en le disant à Antoine."
+    },
+    {
+      "id": "2-neutre",
+      "titre": "2 · Neutre",
+      "consigne": "Voix posée, comme un narrateur de documentaire. Naturel, sans jouer.",
+      "texte": "Ce matin-là, à huit‿heures pile, Gaspard ouvrit la fenêtre de sa cuisine.\nIl faisait doux. Un vent léger agitait les feuilles du vieux tilleul, et un soleil jaune pâle glissait sur les toits gris.\n\nIl but son café, croqua dans un pain au chocolat, et relut la liste des choses à faire : réparer la lampe du salon, rendre les deux‿outils empruntés au voisin, acheter des‿œufs, du beurre, un kilo de pommes et un parfum pour sa sœur.\n\nRien d'extraordinaire, en somme.\nPourtant, quand‿il ferma la porte derrière lui, Gaspard eut l'étrange impression que cette journée ne ressemblerait à aucune‿autre."
+    },
+    {
+      "id": "3-theatral",
+      "titre": "3 · Théâtral",
+      "consigne": "Lâche-toi ! Surprise, colère, chuchotement, rire : exagère comme au théâtre.",
+      "texte": "— Quoi ?! Vous‿avez vu ça ? Mon parapluie… envolé !\n\nGaspard leva les bras au ciel. Au-dessus du parking, son vieux parapluie rouge tournoyait comme un cerf-volant ivre. Il frôlait les‿antennes, saluait les pigeons, puis filait droit vers la montagne.\n\n— Revenez ! Revenez tout de suite ! hurla-t-il.\n\n// chuchote cette réplique\nUne dame en manteau violet se pencha vers lui et murmura, tout bas : « Laissez-le partir, jeune‿homme… Certains parapluies ont besoin de voyager. »\n\nGaspard resta muet. [pause]\nPuis il éclata de rire. Un rire énorme, franc, incontrôlable !"
+    },
+    {
+      "id": "4-vecu",
+      "titre": "4 · Vécu",
+      "consigne": "Chaleureux et convaincu, comme si tu parlais à quelqu'un que tu veux embarquer. C'est le ton des vidéos de Synapse 3i.",
+      "texte": "Et vous savez quoi ? Ce jour-là, Gaspard a compris quelque chose d'important.\n\nLes‿objets ont souvent plusieurs vies. Un vélo cabossé, un pull troué, un‿ordinateur qu'on croyait fichu… Il suffit parfois de quelques‿heures, de deux mains‿habiles et d'un peu de patience pour leur offrir une deuxième chance.\n\nEt ce qui est vrai pour les‿objets l'est encore plus pour les gens.\n\nAlors, la prochaine fois que vous‿hésitez à jeter quelque chose, ou à tendre la main à quelqu'un, pensez à Gaspard. Pensez à son parapluie.\n\nEt demandez-vous : et si, au fond, rien n'était vraiment perdu ?"
+    },
+    {
+      "id": "5-bonus",
+      "titre": "5 · Bonus",
+      "consigne": "Petites phrases d'articulation, à dire de plus en plus vite. Ça détend, et c'est très utile pour la voix de synthèse.",
+      "texte": "Un chasseur sachant chasser doit savoir chasser sans son chien.\n\nLes chaussettes de l'archiduchesse sont-elles sèches, archi-sèches ?\n\nSix cent six saucissons secs, six cent six saucissons secs.\n\nOui, huit nuits‿ont suffi : lui, il y croit, et moi aussi !\n\nGagner, peigner, grogner, ignorer : l'agneau de la campagne bâille au soleil.\n\nUn, deux, trois, quatre, cinq, six, sept, huit, neuf, dix… et c'est parti !"
+    }
+  ]
+}
