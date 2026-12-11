@@ -54,6 +54,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
 .sets label,.sets .grp{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}
 .sets input[type=range]{flex:1;accent-color:var(--red)}
 .sets b{color:var(--ink);min-width:2em;text-align:right;font-variant-numeric:tabular-nums}
+.sets select{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.vu{width:36px;height:8px;border-radius:4px;background:#333;overflow:hidden;display:inline-block}
+.vu i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.vu i.hot{background:var(--red)}
+.live{position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;gap:6px;z-index:3}
+.running .live{display:flex}
+.live button{min-width:52px;min-height:52px;border-radius:50%;background:rgba(40,40,44,.85);border-color:#444;font-size:24px;font-weight:700;padding:0}
+.live span{font-size:14px;color:#c8c8cc;min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums}
 .seg{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
 .seg button{flex:1;min-height:38px;border:0;background:none;color:var(--mut);font-size:14px;padding:0 8px}
 .seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);font-weight:700}
@@ -81,7 +89,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
   <div class="pbar" id="pbar">
     <button class="red" id="play" type="button">● Lancer</button>
     <button id="finish" type="button" class="hide">■ Terminer</button>
-    <span class="rec-ind" id="recInd">REC <span id="recT">0:00</span></span>
+    <span class="rec-ind" id="recInd">REC <span id="recT">0:00</span> <span class="vu" title="Niveau du micro"><i id="vuBar"></i></span></span>
     <span class="sp"></span>
     <button id="edit" type="button">✎ Texte</button>
     <button id="takesBtn" type="button" class="hide">Prises <b id="takesN">0</b></button>
@@ -90,7 +98,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
   <div class="sets hide" id="sets">
     <div class="grp">Défilement <div class="seg" id="mode"><button type="button" data-v="auto" aria-pressed="true">Automatique</button><button type="button" data-v="voix" aria-pressed="false">Suit ma voix</button></div></div>
     <div class="grp">Enregistrer <div class="seg" id="recOpt"><button type="button" data-v="1" aria-pressed="true">Oui</button><button type="button" data-v="0" aria-pressed="false">Non</button></div></div>
-    <label>Vitesse <input id="spd" type="range" min="1" max="20" value="6"><b id="spdv">6</b></label>
+    <label>Vitesse <input id="spd" type="range" min="80" max="260" step="10" value="170"><b id="spdv">170</b> mots/min</label>
+    <label>Micro <select id="micSel"><option value="">Par défaut</option></select></label>
     <label>Taille <input id="fs" type="range" min="24" max="96" value="44"><b id="fsv">44</b></label>
     <div class="grp">Miroir <div class="seg" id="mir"><button type="button" data-v="0" aria-pressed="true">Non</button><button type="button" data-v="1" aria-pressed="false">Oui</button></div></div>
     <div class="grp">Décompte <div class="seg" id="cd"><button type="button" data-v="1" aria-pressed="true">3-2-1</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
@@ -103,6 +112,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
     <div class="count" id="count"></div>
     <div class="msg" id="msg" role="status"></div>
     <div class="hud" id="hud"></div>
+    <div class="live" id="live"><button type="button" id="slower" aria-label="Plus lent">−</button><span id="liveV">170 mots/min</span><button type="button" id="faster" aria-label="Plus rapide">+</button></div>
     <div class="tip" id="tip">● Lancer = décompte, puis l'enregistrement et le défilement démarrent ensemble. Toucher l'écran = pause.</div>
   </main>
 </section>
@@ -251,9 +261,17 @@ const getRec=seg('recOpt','1');
 const getMir=seg('mir','0',v=>stage.classList.toggle('mir',v==='1'));
 const getCd=seg('cd','1');
 function applyFs(){const v=+$('fs').value;txt.style.fontSize=v+'px';$('fsv').textContent=v;$('guide').style.setProperty('--gh',Math.round(v*1.6)+'px');store.set('fs',v)}
-function applySpd(){$('spdv').textContent=$('spd').value;store.set('spd',$('spd').value)}
-$('spd').value=store.get('spd','6');$('fs').value=store.get('fs','44');
-$('spd').addEventListener('input',applySpd);$('fs').addEventListener('input',applyFs);
+function applySpd(){$('spdv').textContent=$('spd').value;$('liveV').textContent=$('spd').value+' mots/min';store.set('wpm',$('spd').value)}
+function bump(d){$('spd').value=Math.max(80,Math.min(260,+$('spd').value+d));applySpd()}
+let pxPerWord=0;
+function measure(){const ps=txt.querySelectorAll('p');if(!ps.length||!words.length){pxPerWord=20;return}const h=ps[ps.length-1].offsetTop+ps[ps.length-1].offsetHeight-ps[0].offsetTop;pxPerWord=Math.max(4,h/words.length)}
+$('spd').value=store.get('wpm','170');$('fs').value=store.get('fs','44');
+$('spd').addEventListener('input',applySpd);$('fs').addEventListener('input',()=>{applyFs();pxPerWord=0});
+addEventListener('resize',()=>{pxPerWord=0});
+$('slower').addEventListener('click',e=>{e.stopPropagation();bump(-10)});
+$('faster').addEventListener('click',e=>{e.stopPropagation();bump(10)});
+$('live').addEventListener('click',e=>e.stopPropagation());
+$('micSel').addEventListener('change',()=>store.set('mic',$('micSel').value));
 $('setBtn').addEventListener('click',()=>{const o=$('sets').classList.toggle('hide');$('setBtn').setAttribute('aria-expanded',String(!o))});
 
 /* ---------- prompteur : moteur ---------- */
@@ -267,7 +285,7 @@ function tick(t){
   const dt=last?Math.min(.1,(t-last)/1000):0;last=t;
   if(!paused){
     if(getMode()==='voix'){pos+=(target-pos)*Math.min(1,dt*3.5)}
-    else{pos+=+$('spd').value*(+$('fs').value/44)*9*dt;
+    else{if(!pxPerWord)measure();pos+=(+$('spd').value/60)*pxPerWord*dt;
       const max=sw.scrollHeight-sw.clientHeight;if(pos>=max){pos=max}}
     sw.scrollTop=pos;
   }
@@ -281,9 +299,14 @@ async function launch(){
   for(const s of txt.querySelectorAll('.said'))s.classList.remove('said');
   const wantRec=getRec()==='1',wantVoice=getMode()==='voix';
   if(wantRec||wantVoice){
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+    const mic=store.get('mic','');
+    const cons={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(mic)cons.deviceId={exact:mic};
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:cons})}
+    catch(e){if(mic){store.set('mic','');try{delete cons.deviceId;stream=await navigator.mediaDevices.getUserMedia({audio:cons})}catch(e2){stream=null}}}
+    if(!stream)try{throw 0}
     catch(e){msg("Micro refusé ou indisponible. Autorise le micro pour ce site (sur iPhone : Réglages › Safari › Micro), puis réessaie.",7000);stream=null;return}
   }
+  if(stream){listMics();const lab=(stream.getAudioTracks()[0]||{}).label||'';msg('🎙 Micro utilisé : '+(lab||'micro par défaut')+(/bluetooth|airpods|buds|headset|casque|hands-free|mains libres/i.test(lab)?' — micro de casque Bluetooth : son étouffé. Déconnecte le casque ou choisis le micro de l’iPhone dans ⚙︎.':''),6000);startVu()}
   const go=()=>{startRun(wantRec,wantVoice)};
   if(getCd()==='1'){
     let n=3;const c=$('count');c.textContent=n;c.classList.add('show');
@@ -292,7 +315,7 @@ async function launch(){
   }else{running=true;go()}
 }
 function startRun(wantRec,wantVoice){
-  running=true;paused=false;last=0;
+  running=true;paused=false;last=0;pxPerWord=0;document.body.classList.add('running');
   $('play').classList.add('hide');$('finish').classList.remove('hide');$('tip').classList.add('hide');
   if(wantRec&&stream&&window.MediaRecorder){
     const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'];
@@ -318,7 +341,7 @@ function togglePause(){
 }
 function finish(){
   clearInterval(cdTimer);$('count').classList.remove('show');
-  running=false;paused=false;cancelAnimationFrame(raf);stopVoice();
+  running=false;paused=false;cancelAnimationFrame(raf);stopVoice();stopVu();document.body.classList.remove('running');
   clearInterval(recTimer);document.body.classList.remove('rec');
   if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){}}
   else if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -344,6 +367,25 @@ async function shareBlob(blob,name){
   }catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
+
+/* ---------- micro : liste + niveau ---------- */
+async function listMics(){
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+    const cur=store.get('mic','');
+    $('micSel').innerHTML='<option value="">Par défaut</option>'+ds.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Micro '+(i+1)))+'</option>').join('');
+  }catch(e){}
+}
+let actx=null,vuRaf=0;
+function startVu(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();
+    const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);
+    const buf=new Float32Array(an.fftSize),bar=$('vuBar');
+    const loop=()=>{an.getFloatTimeDomainData(buf);let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v));
+      bar.style.width=Math.min(100,pk*110)+'%';bar.classList.toggle('hot',pk>.9);vuRaf=requestAnimationFrame(loop)};
+    loop();
+  }catch(e){}
+}
+function stopVu(){cancelAnimationFrame(vuRaf);$('vuBar').style.width='0'}
 
 /* ---------- suivi de la voix ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
