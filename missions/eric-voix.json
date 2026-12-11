@@ -1,7 +1,7 @@
 {
   "id": "eric-voix",
   "titre": "Mission voix — Éric",
-  "intro": "Merci Éric ! Antoine a besoin de ta voix pour les voix off de Synapse 3i. Il y a 5 petites étapes, à lire tranquillement, dans l'ordre que tu veux.\n\nAvant de commencer :\n• une pièce calme, sans écho (un salon avec un canapé, c'est parfait) ;\n• pas de casque Bluetooth : tiens l'iPhone devant toi, à 15-20 cm de la bouche ;\n• mets le téléphone en mode avion ou « Ne pas déranger » ;\n• bois un peu d'eau, et souris en lisant : ça s'entend.\n\nTu touches ● Lancer, un décompte 3-2-1 démarre, puis le texte défile tout seul à ton rythme (− et + pour ajuster). Si tu te trompes, continue ou recommence : tu peux faire plusieurs prises. Les petits ‿ rouges montrent les liaisons à faire. À la fin, touche « Prises » puis « Envoyer à Antoine ».",
+  "intro": "Merci Éric ! Antoine a besoin de ta voix pour les voix off de Synapse 3i. Il y a 5 petites étapes, à lire tranquillement, dans l'ordre que tu veux.\n\nAvant de commencer :\n• une pièce calme, sans écho (un salon avec un canapé, c'est parfait) ;\n• pas de casque Bluetooth : tiens l'iPhone devant toi, à 15-20 cm de la bouche ;\n• mets le téléphone en mode avion ou « Ne pas déranger » ;\n• bois un peu d'eau, et souris en lisant : ça s'entend.\n\nTu touches ● Lancer, un décompte 3-2-1 démarre, puis le texte défile tout seul à ton rythme (− et + pour ajuster). Si tu te trompes, continue ou recommence : tu peux faire plusieurs prises. Les petits ‿ rouges montrent les liaisons à faire. À la fin, touche « Prises » puis « Envoyer à Antoine » : choisis Mail, l'adresse d'Antoine est déjà copiée, il suffit de la coller dans « À : ».",
   "etapes": [
     {
       "id": "1-accord",
@@ -33,5 +33,9 @@
       "consigne": "Petites phrases d'articulation, à dire de plus en plus vite. Ça détend, et c'est très utile pour la voix de synthèse.",
       "texte": "Un chasseur sachant chasser doit savoir chasser sans son chien.\n\nLes chaussettes de l'archiduchesse sont-elles sèches, archi-sèches ?\n\nSix cent six saucissons secs, six cent six saucissons secs.\n\nOui, huit nuits‿ont suffi : lui, il y croit, et moi aussi !\n\nGagner, peigner, grogner, ignorer : l'agneau de la campagne bâille au soleil.\n\nUn, deux, trois, quatre, cinq, six, sept, huit, neuf, dix… et c'est parti !"
     }
-  ]
+  ],
+  "envoi": {
+    "email": "a.lemiegre@synapse3i.fr",
+    "objet": "[VOIX-ERIC] Mes prises pour la mission voix"
+  }
 }

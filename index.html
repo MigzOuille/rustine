@@ -220,6 +220,7 @@ textarea{width:100%;min-height:42vh;resize:vertical;padding:14px;border-radius:1
     <h2 id="tkt">Tes prises</h2>
     <p>Écoute, puis garde la bonne : « Partager » sur iPhone permet de l'enregistrer dans Fichiers ou de l'envoyer directement.</p>
     <div id="takes"></div>
+    <p class="hide" id="sendHint" style="color:var(--ink)"></p>
     <div class="row"><button class="red hide" id="sendAll" type="button">📤 Envoyer à Antoine</button><span class="sp"></span><button id="tkClose" type="button">Fermer</button></div>
   </div>
 </div>
@@ -408,6 +409,8 @@ function saveTake(){
 }
 function renderTakes(){
   $('sendAll').classList.toggle('hide',!mission||!takes.length);
+  const em=mission&&mission.envoi&&mission.envoi.email;$('sendHint').classList.toggle('hide',!em||!takes.length);
+  if(em)$('sendHint').textContent='Choisis Mail : l’adresse '+em+' est copiée automatiquement, colle-la dans « À : » puis envoie.';
   $('takesBtn').classList.toggle('hide',!takes.length);$('takesN').textContent=takes.length;
   $('takes').innerHTML=takes.map((t,i)=>{
     const raw='<audio controls preload="metadata" src="'+t.url+'"></audio><div class="row"><a class="btn" href="'+t.url+'" download="'+esc(t.name)+'">Télécharger la brute</a><button type="button" data-share="'+i+'" data-k="raw">Partager</button></div>';
@@ -439,7 +442,7 @@ async function cleanVoice(blob){
   const d=out.getChannelData(0);
   /* volume : vise ~ -16 dB RMS sur la parole, crête max -1 dBFS */
   let ss=0,n=0,pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(v>.02){ss+=v*v;n++}}
-  const rms=n?Math.sqrt(ss/n):.1;const g=0.178/rms;
+  const rms=n?Math.sqrt(ss/n):.1;const g=0.3/rms;
   /* limiteur doux : seules les crêtes au-dessus de -3 dB sont arrondies, le reste garde ses nuances */
   for(let i=0;i<d.length;i++){let v=d[i]*g;const a=Math.abs(v);if(a>.82)v=Math.sign(v)*(.82+.15*Math.tanh((a-.82)/.15));d[i]=v}
   return wav(gaps?trimGaps(d,sr):d,sr);
@@ -633,7 +636,9 @@ $('misInfo').addEventListener('click',()=>$('intro').classList.add('open'));
 $('introGo').addEventListener('click',()=>$('intro').classList.remove('open'));
 $('sendAll').addEventListener('click',async()=>{
   const files=takes.map(t=>t.clean?new File([t.clean.blob],t.cname,{type:'audio/wav'}):new File([t.blob],t.name,{type:t.blob.type}));
-  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:(mission&&mission.titre)||'Prises'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const env=(mission&&mission.envoi)||{};
+  if(env.email){try{navigator.clipboard&&navigator.clipboard.writeText(env.email).catch(()=>{})}catch(e){}}
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:env.objet||(mission&&mission.titre)||'Prises',text:(env.objet?env.objet+'\n\n':'')+'Prises enregistrées avec Rustine.'});return}}catch(e){if(e&&e.name==='AbortError')return}
   msg('Envoi groupé impossible ici : utilise « Partager » sous chaque prise.',5000);$('tk').classList.remove('open');
 });
 {const mn=new URLSearchParams(location.search).get('mission');
