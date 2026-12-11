@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
     <div class="grp">Défilement <div class="seg" id="mode"><button type="button" data-v="auto" aria-pressed="true">Automatique</button><button type="button" data-v="voix" aria-pressed="false">Suit ma voix</button></div></div>
     <div class="grp">Enregistrer <div class="seg" id="recOpt"><button type="button" data-v="1" aria-pressed="true">Oui</button><button type="button" data-v="0" aria-pressed="false">Non</button></div></div>
     <label>Vitesse <input id="spd" type="range" min="80" max="260" step="10" value="170"><b id="spdv">170</b> mots/min</label>
-    <label>Micro <select id="micSel"><option value="">Par défaut</option></select></label>
+    <label>Micro <select id="micSel"><option value="">Auto (micro de l’iPhone)</option></select></label>
     <label>Taille <input id="fs" type="range" min="24" max="96" value="44"><b id="fsv">44</b></label>
     <div class="grp">Miroir <div class="seg" id="mir"><button type="button" data-v="0" aria-pressed="true">Non</button><button type="button" data-v="1" aria-pressed="false">Oui</button></div></div>
     <div class="grp">Décompte <div class="seg" id="cd"><button type="button" data-v="1" aria-pressed="true">3-2-1</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
@@ -173,6 +173,10 @@ textarea{width:100%;min-height:42vh;resize:vertical;padding:14px;border-radius:1
 .take{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg)}
 .take b{font-size:15px}
 .take audio{width:100%}
+.take .cl{color:var(--ok);font-weight:400;font-size:14px}
+.take details{color:var(--mut);font-size:14px}
+.take details>*{margin-top:8px}
+.take summary{cursor:pointer;min-height:32px}
 </style>
 <div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edt">
   <div class="sheet">
@@ -303,10 +307,18 @@ async function launch(){
     const cons={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(mic)cons.deviceId={exact:mic};
     try{stream=await navigator.mediaDevices.getUserMedia({audio:cons})}
     catch(e){if(mic){store.set('mic','');try{delete cons.deviceId;stream=await navigator.mediaDevices.getUserMedia({audio:cons})}catch(e2){stream=null}}}
+    if(stream&&!mic){
+      const lab=(stream.getAudioTracks()[0]||{}).label||'';
+      if(BT.test(lab)){try{
+        const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&!BT.test(d.label));
+        const best=ds.find(d=>BUILTIN.test(d.label))||ds[0];
+        if(best){stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},cons,{deviceId:{exact:best.deviceId}})})}
+      }catch(e){}}
+    }
     if(!stream)try{throw 0}
     catch(e){msg("Micro refusé ou indisponible. Autorise le micro pour ce site (sur iPhone : Réglages › Safari › Micro), puis réessaie.",7000);stream=null;return}
   }
-  if(stream){listMics();const lab=(stream.getAudioTracks()[0]||{}).label||'';msg('🎙 Micro utilisé : '+(lab||'micro par défaut')+(/bluetooth|airpods|buds|headset|casque|hands-free|mains libres/i.test(lab)?' — micro de casque Bluetooth : son étouffé. Déconnecte le casque ou choisis le micro de l’iPhone dans ⚙︎.':''),6000);startVu()}
+  if(stream){listMics();const lab=(stream.getAudioTracks()[0]||{}).label||'';msg('🎙 Micro utilisé : '+(lab||'micro par défaut')+(BT.test(lab)?' — micro de casque Bluetooth : son étouffé. L’iPhone n’a pas laissé basculer : déconnecte le casque le temps de la prise.':''),6000);startVu()}
   const go=()=>{startRun(wantRec,wantVoice)};
   if(getCd()==='1'){
     let n=3;const c=$('count');c.textContent=n;c.classList.add('show');
@@ -353,14 +365,51 @@ function saveTake(){
   const type=(recorder&&recorder.mimeType)||'audio/mp4';recorder=null;
   if(!chunks.length)return;
   const blob=new Blob(chunks,{type});const ext=type.includes('webm')?'webm':'m4a';
-  takes.unshift({blob,url:URL.createObjectURL(blob),name:'voix-off-'+stamp()+'.'+ext,n:takes.length+1});
-  renderTakes();$('tk').classList.add('open');
+  const st=stamp(),tk={blob,url:URL.createObjectURL(blob),name:'voix-off-'+st+'-brute.'+ext,n:takes.length+1,clean:null,cleaning:true,cname:'voix-off-'+st+'.wav'};
+  takes.unshift(tk);renderTakes();$('tk').classList.add('open');
+  cleanVoice(blob).then(b=>{tk.clean=b?{blob:b,url:URL.createObjectURL(b)}:null;tk.cleaning=false;renderTakes()}).catch(()=>{tk.cleaning=false;renderTakes()});
 }
 function renderTakes(){
   $('takesBtn').classList.toggle('hide',!takes.length);$('takesN').textContent=takes.length;
-  $('takes').innerHTML=takes.map((t,i)=>'<div class="take"><b>Prise '+t.n+'</b><audio controls preload="metadata" src="'+t.url+'"></audio><div class="row"><a class="btn red" href="'+t.url+'" download="'+esc(t.name)+'">Télécharger</a><button type="button" data-share="'+i+'">Partager</button></div></div>').join('');
+  $('takes').innerHTML=takes.map((t,i)=>{
+    const raw='<audio controls preload="metadata" src="'+t.url+'"></audio><div class="row"><a class="btn" href="'+t.url+'" download="'+esc(t.name)+'">Télécharger la brute</a><button type="button" data-share="'+i+'" data-k="raw">Partager</button></div>';
+    if(t.cleaning)return '<div class="take"><b>Prise '+t.n+'</b><span class="cl">Nettoyage de la voix…</span>'+raw+'</div>';
+    if(!t.clean)return '<div class="take"><b>Prise '+t.n+'</b>'+raw+'</div>';
+    return '<div class="take"><b>Prise '+t.n+' <span class="cl">· nettoyée</span></b><audio controls preload="metadata" src="'+t.clean.url+'"></audio><div class="row"><a class="btn red" href="'+t.clean.url+'" download="'+esc(t.cname)+'">Télécharger</a><button type="button" data-share="'+i+'" data-k="clean">Partager</button></div><details><summary>Version brute (sans traitement)</summary>'+raw+'</details></div>';
+  }).join('');
 }
-$('takes').addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){const t=takes[+b.dataset.share];shareBlob(t.blob,t.name)}});
+$('takes').addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){const t=takes[+b.dataset.share];if(b.dataset.k==='clean'&&t.clean)shareBlob(t.clean.blob,t.cname);else shareBlob(t.blob,t.name)}});
+/* Nettoyage : coupe-bas, moins de « boue », présence douce, compression légère (garde les intentions), volume harmonisé */
+async function cleanVoice(blob){
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return null;
+  const ab=await blob.arrayBuffer();
+  const dctx=new OAC(1,1,44100);
+  const buf=await new Promise((ok,ko)=>{const p=dctx.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)});
+  const sr=buf.sampleRate,len=buf.length,ctx=new OAC(1,len,sr);
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;hp.Q.value=.7;
+  const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=280;mud.Q.value=1;mud.gain.value=-2.5;
+  const pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=3200;pres.Q.value=.9;pres.gain.value=3;
+  const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=8000;air.gain.value=1.5;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-26;comp.knee.value=10;comp.ratio.value=2.2;comp.attack.value=.012;comp.release.value=.22;
+  src.connect(hp);hp.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(ctx.destination);
+  src.start();
+  const out=await new Promise((ok,ko)=>{ctx.oncomplete=e=>ok(e.renderedBuffer);const p=ctx.startRendering();if(p&&p.then)p.then(ok,ko)});
+  const d=out.getChannelData(0);
+  /* volume : vise ~ -16 dB RMS sur la parole, crête max -1 dBFS */
+  let ss=0,n=0,pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(v>.02){ss+=v*v;n++}}
+  const rms=n?Math.sqrt(ss/n):.1;let g=0.158/rms;if(pk*g>.89)g=.89/pk;
+  for(let i=0;i<d.length;i++)d[i]*=g;
+  return wav(d,sr);
+}
+function wav(d,sr){
+  const b=new ArrayBuffer(44+d.length*2),v=new DataView(b);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return new Blob([b],{type:'audio/wav'});
+}
 async function shareBlob(blob,name){
   try{const f=new File([blob],name,{type:blob.type});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
@@ -369,10 +418,12 @@ async function shareBlob(blob,name){
 }
 
 /* ---------- micro : liste + niveau ---------- */
+const BT=/bluetooth|airpods|buds|headset|headphone|casque|hands-?free|mains libres|beats|bose|jabra|sony|jbl/i;
+const BUILTIN=/iphone|ipad|built-?in|intégré|interne|microphone du|micro de l|default/i;
 async function listMics(){
   try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
     const cur=store.get('mic','');
-    $('micSel').innerHTML='<option value="">Par défaut</option>'+ds.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Micro '+(i+1)))+'</option>').join('');
+    $('micSel').innerHTML='<option value="">Auto (micro de l’iPhone)</option>'+ds.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Micro '+(i+1)))+'</option>').join('');
   }catch(e){}
 }
 let actx=null,vuRaf=0;
