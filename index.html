@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rustine">
+<title>Rustine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de réparation rapide, outil de plateau, sobre
+   IDEA: la rustine — un petit patch posé vite sur un média
+   PICTURE: l'outil lui-même (scène du prompteur, photo recadrée)
+   COLOUR and TYPE: noir studio, blanc, rouge « ON AIR » ; Atkinson Hyperlegible
+   LAYOUT: barre d'onglets en haut, outil plein écran dessous */
+:root{color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f0;--panel:#1b1b1d;--panel2:#242427;--line:#303035;--red:#e5322d;--mut:#9a9aa0;--ok:#3ecf8e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,textarea,select{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;margin-right:auto}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.tabs a{padding:8px 14px;border-radius:9px;color:var(--mut);text-decoration:none;font-weight:700;font-size:15px}
+.tabs a[aria-current=page]{background:var(--panel2);color:var(--ink)}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+</style>
+<header class="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-18 16 16)"><rect x="5" y="9" width="22" height="14" rx="5" fill="#e5322d"/><rect x="5" y="9" width="22" height="7" rx="5" fill="#ff5a52" opacity=".6"/><g stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 2.4" fill="none"><rect x="8" y="12" width="16" height="8" rx="3"/></g></g></svg>Rustine</div>
+  <nav class="tabs"><a href="#prompteur" id="t-prompteur">Prompteur</a><a href="#photo" id="t-photo">Photo</a></nav>
+</header>
+
+<!-- ============ PROMPTEUR ============ -->
+<style>
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--panel)}
+.pbar .sp{margin-left:auto}
+.rec-ind{display:none;align-items:center;gap:6px;font-size:14px;color:var(--red);font-weight:700;font-variant-numeric:tabular-nums}
+.rec-ind::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+.rec .rec-ind{display:inline-flex}
+@keyframes blink{50%{opacity:.25}}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 18px;padding:12px;background:var(--panel);border-top:1px solid var(--line)}
+.sets label,.sets .grp{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}
+.sets input[type=range]{flex:1;accent-color:var(--red)}
+.sets b{color:var(--ink);min-width:2em;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:38px;border:0;background:none;color:var(--mut);font-size:14px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);font-weight:700}
+.note-sm{grid-column:1/-1;font-size:13px;color:var(--mut);margin:0}
+.stage{position:relative;flex:1;min-height:0;background:#000;color:#f5f5f2;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.sw{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sw::-webkit-scrollbar{display:none}
+.txt{position:relative;max-width:1100px;margin:0 auto;padding:40vh max(5vw,20px) 70vh;font-weight:700;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.txt p{margin:0 0 .8em}
+.txt .note{color:#7d7d84;font-weight:400;font-style:italic;font-size:.55em}
+.txt .pause{color:var(--red);font-size:.7em}
+.txt .w.said{color:#6d6d73}
+.mir .txt{transform:scaleX(-1)}
+.guide{position:absolute;left:0;right:0;top:33%;height:var(--gh,70px);transform:translateY(-50%);pointer-events:none;border-block:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.guide::before{content:"";position:absolute;left:6px;top:50%;border:9px solid transparent;border-left:13px solid var(--red);transform:translateY(-50%)}
+.fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0,transparent 20%,transparent 60%,#000 100%)}
+.count{position:absolute;inset:0;display:none;place-items:center;font-size:min(40vw,260px);font-weight:700;color:var(--red);background:rgba(0,0,0,.6)}
+.count.show{display:grid}
+.hud{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;color:#8c8c92;font-variant-numeric:tabular-nums;pointer-events:none}
+.tip{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#8c8c92;pointer-events:none;text-align:center;width:90%}
+.msg{position:absolute;left:12px;right:12px;top:12px;padding:10px 14px;border-radius:10px;background:var(--panel2);color:var(--ink);font-size:14px;display:none;z-index:2}
+.msg.show{display:block}
+</style>
+<section class="view" id="v-prompteur">
+  <div class="pbar" id="pbar">
+    <button class="red" id="play" type="button">● Lancer</button>
+    <button id="finish" type="button" class="hide">■ Terminer</button>
+    <span class="rec-ind" id="recInd">REC <span id="recT">0:00</span></span>
+    <span class="sp"></span>
+    <button id="edit" type="button">✎ Texte</button>
+    <button id="takesBtn" type="button" class="hide">Prises <b id="takesN">0</b></button>
+    <button id="setBtn" type="button" aria-expanded="false">⚙︎</button>
+  </div>
+  <div class="sets hide" id="sets">
+    <div class="grp">Défilement <div class="seg" id="mode"><button type="button" data-v="auto" aria-pressed="true">Automatique</button><button type="button" data-v="voix" aria-pressed="false">Suit ma voix</button></div></div>
+    <div class="grp">Enregistrer <div class="seg" id="recOpt"><button type="button" data-v="1" aria-pressed="true">Oui</button><button type="button" data-v="0" aria-pressed="false">Non</button></div></div>
+    <label>Vitesse <input id="spd" type="range" min="1" max="20" value="6"><b id="spdv">6</b></label>
+    <label>Taille <input id="fs" type="range" min="24" max="96" value="44"><b id="fsv">44</b></label>
+    <div class="grp">Miroir <div class="seg" id="mir"><button type="button" data-v="0" aria-pressed="true">Non</button><button type="button" data-v="1" aria-pressed="false">Oui</button></div></div>
+    <div class="grp">Décompte <div class="seg" id="cd"><button type="button" data-v="1" aria-pressed="true">3-2-1</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
+    <p class="note-sm" id="voiceNote">« Suit ma voix » : le texte avance quand tu parles. Sur iPhone, le suivi et l'enregistrement en même temps peuvent se gêner : si le suivi décroche, repasse en automatique.</p>
+  </div>
+  <main class="stage" id="stage" aria-label="Zone de lecture : toucher pour mettre en pause ou reprendre">
+    <div class="sw" id="sw"><div class="txt" id="txt"></div></div>
+    <div class="fade"></div>
+    <div class="guide" id="guide"></div>
+    <div class="count" id="count"></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="hud" id="hud"></div>
+    <div class="tip" id="tip">● Lancer = décompte, puis l'enregistrement et le défilement démarrent ensemble. Toucher l'écran = pause.</div>
+  </main>
+</section>
+
+<!-- ============ PHOTO ============ -->
+<style>
+#v-photo{overflow-y:auto}
+.pin{padding:14px max(4vw,12px);display:flex;flex-direction:column;gap:14px;max-width:1100px;width:100%;margin:0 auto}
+.prow{display:flex;flex-wrap:wrap;gap:8px}
+.pick{position:relative;overflow:hidden}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.big{background:#000;border-radius:14px;min-height:300px;display:grid;place-items:center;overflow:hidden;position:relative}
+.big canvas{max-width:100%;max-height:62vh;display:block}
+.empty{color:var(--mut);text-align:center;padding:30px;max-width:420px}
+.empty svg{display:block;margin:0 auto 12px}
+.sugg{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.card{flex:none;scroll-snap-align:start;width:132px;padding:6px;border-radius:12px;background:var(--panel);border:2px solid transparent;cursor:pointer;text-align:left;display:block;min-height:0}
+.card[aria-pressed=true]{border-color:var(--red)}
+.card canvas{width:120px;height:120px;object-fit:contain;display:block;background:#000;border-radius:8px}
+.card span{display:block;font-size:13px;margin-top:4px;white-space:normal;line-height:1.25}
+.card small{color:var(--mut)}
+.tight{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px}
+.tight input{flex:1;accent-color:var(--red)}
+.tight b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:3em;text-align:right}
+.status{font-size:14px;color:var(--mut);min-height:1.5em}
+</style>
+<section class="view hide" id="v-photo">
+  <div class="pin">
+    <div class="prow">
+      <label class="btn red pick">📷 Prendre une photo<input id="cam" type="file" accept="image/*" capture="environment"></label>
+      <label class="btn pick">Importer une image<input id="imp" type="file" accept="image/*"></label>
+    </div>
+    <div class="big" id="big">
+      <div class="empty" id="pEmpty"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="14" width="52" height="38" rx="6" fill="none" stroke="#9a9aa0" stroke-width="3"/><path d="M14 22v-4h4M50 22v-4h-4M14 44v4h4M50 44v4h-4" stroke="#e5322d" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="33" r="8" fill="none" stroke="#9a9aa0" stroke-width="3"/></svg>Prends ou importe une photo : Rustine te propose plusieurs recadrages centrés sur le sujet, et coupe les bords qui parasitent.</div>
+      <canvas id="out" class="hide"></canvas>
+    </div>
+    <div class="status" id="pStatus" role="status"></div>
+    <div class="sugg" id="sugg"></div>
+    <label class="tight hide" id="tightWrap">Resserrer <input id="tight" type="range" min="60" max="100" value="92"><b id="tightV">92 %</b></label>
+    <div class="prow hide" id="pActs">
+      <button class="red" id="pDl" type="button">Télécharger</button>
+      <button id="pShare" type="button">Partager / Enregistrer dans Photos</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANNEAUX ============ -->
+<style>
+.ov{position:fixed;inset:0;display:none;background:rgba(0,0,0,.6);z-index:10;padding:max(3vw,10px);padding-top:calc(max(3vw,10px) + env(safe-area-inset-top))}
+.ov.open{display:grid;place-items:center}
+.sheet{background:var(--panel);border-radius:16px;width:min(820px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px}
+.sheet h2{margin:0;font-size:22px}
+.sheet p{margin:0;color:var(--mut);font-size:14px}
+.sheet code{background:var(--bg);padding:1px 6px;border-radius:5px;color:var(--ink)}
+textarea{width:100%;min-height:42vh;resize:vertical;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .sp{margin-left:auto;color:var(--mut);font-size:14px}
+.take{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg)}
+.take b{font-size:15px}
+.take audio{width:100%}
+</style>
+<div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edt">
+  <div class="sheet">
+    <h2 id="edt">Ton texte</h2>
+    <p>Colle ton script. Ligne vide = nouveau paragraphe. <code>//</code> en début de ligne = note pour toi (en petit, à ne pas lire). <code>[pause]</code> ou <code>/</code> seul sur une ligne = respiration.</p>
+    <textarea id="ta" spellcheck="true"></textarea>
+    <div class="row"><button id="clr" type="button">Vider</button><span class="sp" id="est"></span><button class="red" id="save" type="button">Valider</button></div>
+  </div>
+</div>
+<div class="ov" id="tk" role="dialog" aria-modal="true" aria-labelledby="tkt">
+  <div class="sheet">
+    <h2 id="tkt">Tes prises</h2>
+    <p>Écoute, puis garde la bonne : « Partager » sur iPhone permet de l'enregistrer dans Fichiers ou de l'envoyer directement.</p>
+    <div id="takes"></div>
+    <div class="row"><span class="sp"></span><button class="red" id="tkClose" type="button">Fermer</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/smartcrop@2.0.5/smartcrop.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('rst_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('rst_'+k,v)}catch(e){}}};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+/* ---------- onglets ---------- */
+function route(){
+  const h=location.hash==='#photo'?'photo':'prompteur';
+  for(const v of ['prompteur','photo']){$('v-'+v).classList.toggle('hide',v!==h);$('t-'+v).toggleAttribute('aria-current',v===h);if(v===h)$('t-'+v).setAttribute('aria-current','page')}
+  if(h==='photo'&&running)finish();
+}
+addEventListener('hashchange',route);
+
+/* ---------- segments ---------- */
+function seg(id,val,cb){
+  const el=$(id);
+  const set=v=>{for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===v);cb&&cb(v)};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);store.set(id,b.dataset.v)}});
+  set(store.get(id,val));
+  return ()=>el.querySelector('[aria-pressed=true]').dataset.v;
+}
+
+/* ---------- prompteur : texte ---------- */
+const SAMPLE=`// Exemple — remplace-le par ton script avec ✎ Texte
+Bienvenue dans les ateliers.
+
+Ici, chaque objet a une deuxième vie, et chaque personne une nouvelle chance. [pause]
+
+On répare, on transforme, on transmet.
+/
+Et tout ça se passe à deux pas de chez vous.`;
+let text=store.get('text',SAMPLE);
+let words=[];
+const norm=w=>w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const sw=$('sw'),txt=$('txt'),stage=$('stage');
+function render(){
+  words=[];
+  const paras=text.replace(/\r/g,'').split(/\n\s*\n/);
+  txt.innerHTML=paras.map(p=>'<p>'+p.split('\n').map(l=>{
+    const t=l.trim();
+    if(t.startsWith('//'))return '<span class="note">'+esc(t.slice(2).trim())+'</span>';
+    if(t==='/')return '<span class="pause">● respire</span>';
+    return l.split(/(\s+|\[pause\])/i).map(tok=>{
+      if(!tok)return '';
+      if(/^\[pause\]$/i.test(tok))return '<span class="pause">●</span>';
+      if(/^\s+$/.test(tok))return tok;
+      const n=norm(tok);
+      if(!n)return esc(tok);
+      words.push(n);
+      return '<span class="w" data-i="'+(words.length-1)+'">'+esc(tok)+'</span>';
+    }).join('');
+  }).join('\n')+'</p>').join('');
+  estimate();
+}
+function estimate(){
+  const w=$('ta').value?$('ta').value.split('\n').filter(l=>!l.trim().startsWith('//')).join(' ').replace(/\[pause\]/gi,'').split(/\s+/).filter(x=>x&&x!=='/').length:words.length;
+  const s=Math.round(w/150*60);
+  $('est').textContent=w+' mots · env. '+fmt(s)+' à débit normal';
+}
+
+/* ---------- réglages ---------- */
+const getMode=seg('mode','auto');
+const getRec=seg('recOpt','1');
+const getMir=seg('mir','0',v=>stage.classList.toggle('mir',v==='1'));
+const getCd=seg('cd','1');
+function applyFs(){const v=+$('fs').value;txt.style.fontSize=v+'px';$('fsv').textContent=v;$('guide').style.setProperty('--gh',Math.round(v*1.6)+'px');store.set('fs',v)}
+function applySpd(){$('spdv').textContent=$('spd').value;store.set('spd',$('spd').value)}
+$('spd').value=store.get('spd','6');$('fs').value=store.get('fs','44');
+$('spd').addEventListener('input',applySpd);$('fs').addEventListener('input',applyFs);
+$('setBtn').addEventListener('click',()=>{const o=$('sets').classList.toggle('hide');$('setBtn').setAttribute('aria-expanded',String(!o))});
+
+/* ---------- prompteur : moteur ---------- */
+let running=false,paused=false,pos=0,target=0,last=0,raf=0,cdTimer=0,curWord=0;
+let stream=null,recorder=null,chunks=[],recStart=0,recAcc=0,recTimer=0,wake=null,rec=null,recActive=false;
+const takes=[];
+function msg(t,ms){const m=$('msg');m.textContent=t;m.classList.add('show');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('show'),ms||4000)}
+function hud(){const max=sw.scrollHeight-sw.clientHeight;$('hud').textContent=(max>0?Math.round(sw.scrollTop/max*100):0)+' %'}
+function tick(t){
+  if(!running)return;
+  const dt=last?Math.min(.1,(t-last)/1000):0;last=t;
+  if(!paused){
+    if(getMode()==='voix'){pos+=(target-pos)*Math.min(1,dt*3.5)}
+    else{pos+=+$('spd').value*(+$('fs').value/44)*9*dt;
+      const max=sw.scrollHeight-sw.clientHeight;if(pos>=max){pos=max}}
+    sw.scrollTop=pos;
+  }
+  hud();raf=requestAnimationFrame(tick);
+}
+function recTime(){const s=recAcc+(paused?0:(performance.now()-recStart)/1000);$('recT').textContent=fmt(s)}
+
+async function launch(){
+  if(running){finish();return}
+  sw.scrollTop=0;pos=0;target=0;curWord=0;
+  for(const s of txt.querySelectorAll('.said'))s.classList.remove('said');
+  const wantRec=getRec()==='1',wantVoice=getMode()==='voix';
+  if(wantRec||wantVoice){
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+    catch(e){msg("Micro refusé ou indisponible. Autorise le micro pour ce site (sur iPhone : Réglages › Safari › Micro), puis réessaie.",7000);stream=null;return}
+  }
+  const go=()=>{startRun(wantRec,wantVoice)};
+  if(getCd()==='1'){
+    let n=3;const c=$('count');c.textContent=n;c.classList.add('show');
+    cdTimer=setInterval(()=>{n--;if(n<=0){clearInterval(cdTimer);c.classList.remove('show');go()}else c.textContent=n},800);
+    $('play').textContent='Annuler';running=true;
+  }else{running=true;go()}
+}
+function startRun(wantRec,wantVoice){
+  running=true;paused=false;last=0;
+  $('play').classList.add('hide');$('finish').classList.remove('hide');$('tip').classList.add('hide');
+  if(wantRec&&stream&&window.MediaRecorder){
+    const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'];
+    const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    try{recorder=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}catch(e){recorder=new MediaRecorder(stream)}
+    chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    recorder.onstop=saveTake;
+    recorder.start(1000);recStart=performance.now();recAcc=0;
+    document.body.classList.add('rec');recTimer=setInterval(recTime,250);
+  }else if(wantRec){msg("L'enregistrement n'est pas pris en charge par ce navigateur.")}
+  if(wantVoice)startVoice();
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+  raf=requestAnimationFrame(tick);
+}
+function togglePause(){
+  if(!running||$('count').classList.contains('show'))return;
+  paused=!paused;
+  if(recorder&&recorder.state!=='inactive'&&recorder.pause){
+    try{if(paused){recorder.pause();recAcc+=(performance.now()-recStart)/1000}else{recorder.resume();recStart=performance.now()}}catch(e){}
+  }
+  if(getMode()==='voix'){paused?stopVoice():startVoice()}
+  msg(paused?'Pause — touche l’écran pour reprendre':'C’est reparti',1500);
+}
+function finish(){
+  clearInterval(cdTimer);$('count').classList.remove('show');
+  running=false;paused=false;cancelAnimationFrame(raf);stopVoice();
+  clearInterval(recTimer);document.body.classList.remove('rec');
+  if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){}}
+  else if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  try{wake&&wake.release()}catch(e){}wake=null;
+  $('play').textContent='● Lancer';$('play').classList.remove('hide');$('finish').classList.add('hide');
+}
+function saveTake(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  const type=(recorder&&recorder.mimeType)||'audio/mp4';recorder=null;
+  if(!chunks.length)return;
+  const blob=new Blob(chunks,{type});const ext=type.includes('webm')?'webm':'m4a';
+  takes.unshift({blob,url:URL.createObjectURL(blob),name:'voix-off-'+stamp()+'.'+ext,n:takes.length+1});
+  renderTakes();$('tk').classList.add('open');
+}
+function renderTakes(){
+  $('takesBtn').classList.toggle('hide',!takes.length);$('takesN').textContent=takes.length;
+  $('takes').innerHTML=takes.map((t,i)=>'<div class="take"><b>Prise '+t.n+'</b><audio controls preload="metadata" src="'+t.url+'"></audio><div class="row"><a class="btn red" href="'+t.url+'" download="'+esc(t.name)+'">Télécharger</a><button type="button" data-share="'+i+'">Partager</button></div></div>').join('');
+}
+$('takes').addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b){const t=takes[+b.dataset.share];shareBlob(t.blob,t.name)}});
+async function shareBlob(blob,name){
+  try{const f=new File([blob],name,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- suivi de la voix ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){$('voiceNote').textContent="« Suit ma voix » n'est pas disponible dans ce navigateur : utilise Safari ou Chrome."}
+function startVoice(){
+  if(!SR){msg("Le suivi de la voix n'est pas disponible ici : défilement automatique.");return}
+  recActive=true;
+  try{rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=true;
+    rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=' '+e.results[i][0].transcript;follow(s)};
+    rec.onerror=e=>{if(e.error==='not-allowed'){recActive=false;msg('Reconnaissance vocale refusée : autorise-la pour ce site.')}};
+    rec.onend=()=>{if(recActive&&running&&!paused){try{rec.start()}catch(e){}}};
+    rec.start();
+  }catch(e){msg('Le suivi de la voix n’a pas pu démarrer.')}
+}
+function stopVoice(){recActive=false;try{rec&&rec.stop()}catch(e){}rec=null}
+function follow(spoken){
+  const sp=spoken.split(/\s+/).map(norm).filter(Boolean);if(!sp.length)return;
+  const k=Math.min(4,sp.length),tail=sp.slice(-k);
+  let best=-1,bs=0;
+  const from=Math.max(0,curWord-3),to=Math.min(words.length-1,curWord+40);
+  for(let j=from;j<=to;j++){
+    let sc=0;for(let i=0;i<k;i++){const wi=j-(k-1)+i;if(wi>=0&&words[wi]===tail[i])sc+=(i===k-1?2:1)}
+    if(sc>bs||(sc===bs&&best>=0&&Math.abs(j-curWord)<Math.abs(best-curWord))){bs=sc;best=j}
+  }
+  if(best<0||bs<(k>1?3:2))return;
+  if(best+1>curWord){for(let i=curWord;i<=best;i++){const s=txt.querySelector('[data-i="'+i+'"]');s&&s.classList.add('said')}}
+  curWord=best+1;
+  const span=txt.querySelector('[data-i="'+Math.min(curWord,words.length-1)+'"]');
+  if(span)target=Math.max(0,span.offsetTop+span.offsetHeight/2-sw.clientHeight*.33);
+}
+
+/* ---------- prompteur : événements ---------- */
+$('play').addEventListener('click',launch);
+$('finish').addEventListener('click',finish);
+stage.addEventListener('click',()=>{if(running)togglePause()});
+sw.addEventListener('scroll',()=>{if(!running||paused){pos=sw.scrollTop;hud()}});
+$('edit').addEventListener('click',()=>{if(running)finish();$('ta').value=text;estimate();$('ed').classList.add('open');$('ta').focus()});
+$('ta').addEventListener('input',estimate);
+$('clr').addEventListener('click',()=>{$('ta').value='';estimate();$('ta').focus()});
+$('save').addEventListener('click',()=>{text=$('ta').value;store.set('text',text);render();$('ed').classList.remove('open');sw.scrollTop=0;pos=0;hud()});
+$('ed').addEventListener('click',e=>{if(e.target.id==='ed')$('save').click()});
+$('takesBtn').addEventListener('click',()=>$('tk').classList.add('open'));
+$('tkClose').addEventListener('click',()=>$('tk').classList.remove('open'));
+$('tk').addEventListener('click',e=>{if(e.target.id==='tk')$('tk').classList.remove('open')});
+document.addEventListener('keydown',e=>{
+  if($('ed').classList.contains('open')||$('v-prompteur').classList.contains('hide'))return;
+  if(e.code==='Space'){e.preventDefault();running?togglePause():launch()}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pos=Math.max(0,sw.scrollTop+(e.key==='ArrowUp'?-1:1)*(+$('fs').value*1.4));target=pos;sw.scrollTop=pos;hud()}
+});
+
+/* ---------- photo : recadrage auto ---------- */
+let img=null,imgName='photo',sel=0,results=[];
+const RATIOS=[
+  {id:'orig',label:'Resserré',sub:'même format'},
+  {id:'1:1',label:'Carré',sub:'1:1',r:1},
+  {id:'4:5',label:'Portrait',sub:'4:5 · Insta',r:4/5},
+  {id:'16:9',label:'Paysage',sub:'16:9 · vidéo',r:16/9},
+  {id:'9:16',label:'Story',sub:'9:16',r:9/16},
+  {id:'full',label:'Original',sub:'sans recadrage'}
+];
+function loadFile(f){
+  if(!f)return;imgName=(f.name||'photo').replace(/\.[^.]+$/,'')||'photo';
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{img=im;sel=0;$('pEmpty').classList.add('hide');$('out').classList.remove('hide');['tightWrap','pActs'].forEach(i=>$(i).classList.remove('hide'));analyse()};
+  im.onerror=()=>{$('pStatus').textContent="Impossible d'ouvrir cette image."};
+  im.src=u;
+}
+$('cam').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+$('imp').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+$('tight').addEventListener('input',()=>{$('tightV').textContent=$('tight').value+' %'});
+$('tight').addEventListener('change',()=>{store.set('tight',$('tight').value);if(img)analyse()});
+$('tight').value=store.get('tight','92');$('tightV').textContent=$('tight').value+' %';
+
+async function analyse(){
+  const W=img.naturalWidth,H=img.naturalHeight,sc=Math.min(1,640/Math.max(W,H));
+  const small=document.createElement('canvas');small.width=Math.round(W*sc);small.height=Math.round(H*sc);
+  small.getContext('2d').drawImage(img,0,0,small.width,small.height);
+  const ms=+$('tight').value/100;
+  $('pStatus').textContent='Analyse de la photo…';
+  results=[];
+  for(const R of RATIOS){
+    let c;
+    if(R.id==='full'){c={x:0,y:0,width:W,height:H}}
+    else{
+      const r=R.r||W/H;
+      let cw=W,ch=W/r;if(ch>H){ch=H;cw=H*r}
+      try{
+        if(!window.smartcrop)throw 0;
+        const out=await smartcrop.crop(small,{width:Math.round(cw*sc),height:Math.round(ch*sc),minScale:R.id==='orig'?ms:Math.min(1,ms+.06)});
+        const t=out.topCrop;c={x:t.x/sc,y:t.y/sc,width:t.width/sc,height:t.height/sc};
+      }catch(e){const s=R.id==='orig'?ms:1;c={width:cw*s,height:ch*s};c.x=(W-c.width)/2;c.y=(H-c.height)/2}
+      c.x=Math.max(0,Math.min(W-c.width,c.x));c.y=Math.max(0,Math.min(H-c.height,c.y));
+    }
+    results.push({R,c});
+  }
+  $('pStatus').textContent=window.smartcrop?'Choisis un cadrage. Le curseur « Resserrer » coupe plus ou moins les bords.':'Cadrages centrés (analyse intelligente indisponible hors connexion).';
+  $('sugg').innerHTML=results.map((x,i)=>'<button type="button" class="card" data-i="'+i+'" aria-pressed="'+(i===sel)+'"><canvas width="240" height="240"></canvas><span>'+x.R.label+'<br><small>'+x.R.sub+'</small></span></button>').join('');
+  $('sugg').querySelectorAll('canvas').forEach((cv,i)=>drawThumb(cv,results[i].c));
+  show();
+}
+function drawThumb(cv,c){const x=cv.getContext('2d'),s=Math.min(240/c.width,240/c.height),w=c.width*s,h=c.height*s;x.fillStyle='#000';x.fillRect(0,0,240,240);x.drawImage(img,c.x,c.y,c.width,c.height,(240-w)/2,(240-h)/2,w,h)}
+function show(){const c=results[sel].c,cv=$('out'),s=Math.min(1,1600/Math.max(c.width,c.height));cv.width=Math.round(c.width*s);cv.height=Math.round(c.height*s);cv.getContext('2d').drawImage(img,c.x,c.y,c.width,c.height,0,0,cv.width,cv.height)}
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;sel=+b.dataset.i;$('sugg').querySelectorAll('.card').forEach(x=>x.setAttribute('aria-pressed',x===b));show()});
+function exportBlob(){
+  return new Promise(res=>{const c=results[sel].c;let s=1;const area=c.width*c.height;if(area>16e6)s=Math.sqrt(16e6/area);
+    const cv=document.createElement('canvas');cv.width=Math.round(c.width*s);cv.height=Math.round(c.height*s);
+    cv.getContext('2d').drawImage(img,c.x,c.y,c.width,c.height,0,0,cv.width,cv.height);cv.toBlob(res,'image/jpeg',.92)});
+}
+const pName=()=>imgName+'-'+results[sel].R.id.replace(':','x')+'.jpg';
+$('pDl').addEventListener('click',async()=>{const b=await exportBlob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pName();document.body.appendChild(a);a.click();a.remove()});
+$('pShare').addEventListener('click',async()=>{shareBlob(await exportBlob(),pName())});
+
+/* ---------- démarrage ---------- */
+applySpd();applyFs();render();hud();route();
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('tip').textContent="Micro indisponible ici : ouvre Rustine depuis son adresse en https (GitHub Pages) pour enregistrer."}
+}
+</script>
+</body>
+</html>
