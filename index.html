@@ -121,7 +121,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visib
     <label>Micro <select id="micSel"><option value="">Auto (micro de l’iPhone)</option></select></label>
     <div class="grp">Taille <div class="seg" id="size"><button type="button" data-v="28" aria-pressed="false">Petit</button><button type="button" data-v="36" aria-pressed="true">Moyen</button><button type="button" data-v="48" aria-pressed="false">Grand</button></div></div>
     <div class="grp">Liaisons <div class="seg" id="lz"><button type="button" data-v="1" aria-pressed="true">Afficher ‿</button><button type="button" data-v="0" aria-pressed="false">Masquer</button></div></div>
-    <div class="grp">Nettoyage <div class="seg" id="clean"><button type="button" data-v="1" aria-pressed="false">Léger</button><button type="button" data-v="2" aria-pressed="true">Moyen</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
+    <div class="grp">Nettoyage <div class="seg" id="clean"><button type="button" data-v="1" aria-pressed="false">Naturel</button><button type="button" data-v="2" aria-pressed="true">Léger</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
     <div class="grp">Blancs <div class="seg" id="gaps"><button type="button" data-v="1" aria-pressed="true">Raccourcir</button><button type="button" data-v="0" aria-pressed="false">Garder</button></div></div>
     <div class="grp">Miroir <div class="seg" id="mir"><button type="button" data-v="0" aria-pressed="true">Non</button><button type="button" data-v="1" aria-pressed="false">Oui</button></div></div>
     <div class="grp">Décompte <div class="seg" id="cd"><button type="button" data-v="1" aria-pressed="true">3-2-1</button><button type="button" data-v="0" aria-pressed="false">Aucun</button></div></div>
@@ -422,13 +422,13 @@ $('takes').addEventListener('click',e=>{const b=e.target.closest('[data-share]')
 async function cleanVoice(blob){
   const lvl=getClean(),gaps=getGaps()==='1';if(lvl==='0'&&!gaps)return null;
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return null;
-  const k=lvl==='2'?1:lvl==='1'?.6:0;
+  const k=lvl==='2'?.45:lvl==='1'?.15:0;
   const ab=await blob.arrayBuffer();
   const dctx=new OAC(1,1,44100);
   const buf=await new Promise((ok,ko)=>{const p=dctx.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko)});
   const sr=buf.sampleRate,len=buf.length,ctx=new OAC(1,len,sr);
   const src=ctx.createBufferSource();src.buffer=buf;
-  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;hp.Q.value=.7;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;hp.Q.value=.7;
   const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=280;mud.Q.value=1;mud.gain.value=-2.5*k;
   const pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=3200;pres.Q.value=.9;pres.gain.value=3*k;
   const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=8000;air.gain.value=1.5*k;
@@ -439,9 +439,9 @@ async function cleanVoice(blob){
   const d=out.getChannelData(0);
   /* volume : vise ~ -16 dB RMS sur la parole, crête max -1 dBFS */
   let ss=0,n=0,pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(v>.02){ss+=v*v;n++}}
-  const rms=n?Math.sqrt(ss/n):.1;const g=0.2/rms;
+  const rms=n?Math.sqrt(ss/n):.1;const g=0.178/rms;
   /* limiteur doux : seules les crêtes au-dessus de -3 dB sont arrondies, le reste garde ses nuances */
-  for(let i=0;i<d.length;i++){let v=d[i]*g;const a=Math.abs(v);if(a>.7)v=Math.sign(v)*(.7+.25*Math.tanh((a-.7)/.25));d[i]=v}
+  for(let i=0;i<d.length;i++){let v=d[i]*g;const a=Math.abs(v);if(a>.82)v=Math.sign(v)*(.82+.15*Math.tanh((a-.82)/.15));d[i]=v}
   return wav(gaps?trimGaps(d,sr):d,sr);
 }
 /* Rythme : les blancs de plus de 0,7 s sont ramenés à 0,45 s (fondu court pour éviter les clics) */
